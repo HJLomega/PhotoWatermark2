@@ -1,0 +1,5 @@
+pillow>=9.0.0
+opencv-python>=4.5.0
+numpy>=1.21.0
+customtkinter>=4.0.0
+pathlib2>=2.3.0
