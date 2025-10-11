@@ -17,7 +17,15 @@ class ApplicationState:
         """Initialize application state."""
         self.image_list: List[ImageInfo] = []
         self.current_image_index: int = -1
-        self.watermark_config: WatermarkConfig = WatermarkConfig()
+
+        # Initialize watermark config with default text
+        self.watermark_config: WatermarkConfig = WatermarkConfig(
+            text_content="© Watermark",
+            text_color=(255, 255, 255),
+            text_opacity=0.8,
+            position=(0.5, 0.5)  # Center position
+        )
+
         self.export_config: ExportConfig = ExportConfig()
         self.templates: Dict[str, Dict[str, Any]] = {}
         self.is_processing: bool = False

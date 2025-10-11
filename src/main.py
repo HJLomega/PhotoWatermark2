@@ -35,7 +35,7 @@ class PhotoWatermarkApp:
         # Create main window
         self.root = ctk.CTk()
         self.root.title("PhotoWatermark - 图片水印工具")
-        self.root.geometry("1200x800")
+        self.root.geometry("1400x900")
 
         # Center window on screen
         self.center_window()

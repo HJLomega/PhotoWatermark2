@@ -24,12 +24,20 @@ class ExportDialog:
         self.export_config = export_config
         self.result = None
 
+        # Create variables for radio buttons
+        self.naming_var = tk.StringVar(value="original")
+        self.format_var = tk.StringVar(value="JPEG")
+        self.resize_var = tk.StringVar(value="none")
+
         # Create dialog window
         self.dialog = ctk.CTkToplevel(parent)
         self.dialog.title("导出设置")
-        self.dialog.geometry("500x400")
+        self.dialog.geometry("600x500")
         self.dialog.transient(parent)
         self.dialog.grab_set()
+
+        # Set minimum size to prevent dialog from being too small
+        self.dialog.minsize(500, 400)
 
         # Center dialog
         self.center_dialog()
@@ -61,9 +69,26 @@ class ExportDialog:
 
     def create_widgets(self):
         """Create dialog widgets."""
+        # Create scrollable frame
+        self.canvas = tk.Canvas(self.dialog)
+        scrollbar = ctk.CTkScrollbar(self.dialog, command=self.canvas.yview)
+        self.scrollable_frame = ctk.CTkFrame(self.canvas)
+
+        self.scrollable_frame.bind(
+            "<Configure>",
+            lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all"))
+        )
+
+        self.canvas.create_window((0, 0), window=self.scrollable_frame, anchor="nw")
+        self.canvas.configure(yscrollcommand=scrollbar.set)
+
+        # Pack canvas and scrollbar
+        self.canvas.pack(side="left", fill="both", expand=True, padx=(20, 0), pady=20)
+        scrollbar.pack(side="right", fill="y", padx=(0, 20), pady=20)
+
         # Main frame
-        main_frame = ctk.CTkFrame(self.dialog)
-        main_frame.pack(fill="both", expand=True, padx=20, pady=20)
+        main_frame = ctk.CTkFrame(self.scrollable_frame)
+        main_frame.pack(fill="both", expand=True, padx=0, pady=0)
 
         # Output folder
         folder_frame = ctk.CTkFrame(main_frame)
@@ -98,6 +123,7 @@ class ExportDialog:
         self.naming_original = ctk.CTkRadioButton(
             naming_frame,
             text="保留原文件名",
+            variable=self.naming_var,
             value="original"
         )
         self.naming_original.pack(anchor="w", padx=20, pady=2)
@@ -105,6 +131,7 @@ class ExportDialog:
         self.naming_prefix = ctk.CTkRadioButton(
             naming_frame,
             text="添加前缀:",
+            variable=self.naming_var,
             value="prefix"
         )
         self.naming_prefix.pack(anchor="w", padx=20, pady=2)
@@ -119,6 +146,7 @@ class ExportDialog:
         self.naming_suffix = ctk.CTkRadioButton(
             naming_frame,
             text="添加后缀:",
+            variable=self.naming_var,
             value="suffix"
         )
         self.naming_suffix.pack(anchor="w", padx=20, pady=2)
@@ -142,6 +170,7 @@ class ExportDialog:
         self.format_jpeg = ctk.CTkRadioButton(
             format_controls_frame,
             text="JPEG",
+            variable=self.format_var,
             value="JPEG"
         )
         self.format_jpeg.pack(side="left", padx=10)
@@ -149,6 +178,7 @@ class ExportDialog:
         self.format_png = ctk.CTkRadioButton(
             format_controls_frame,
             text="PNG",
+            variable=self.format_var,
             value="PNG"
         )
         self.format_png.pack(side="left", padx=10)
@@ -184,6 +214,7 @@ class ExportDialog:
         self.resize_none = ctk.CTkRadioButton(
             resize_frame,
             text="保持原尺寸",
+            variable=self.resize_var,
             value="none"
         )
         self.resize_none.pack(anchor="w", padx=20, pady=2)
@@ -191,6 +222,7 @@ class ExportDialog:
         self.resize_width = ctk.CTkRadioButton(
             resize_frame,
             text="按宽度调整:",
+            variable=self.resize_var,
             value="width"
         )
         self.resize_width.pack(anchor="w", padx=20, pady=2)
@@ -205,6 +237,7 @@ class ExportDialog:
         self.resize_height = ctk.CTkRadioButton(
             resize_frame,
             text="按高度调整:",
+            variable=self.resize_var,
             value="height"
         )
         self.resize_height.pack(anchor="w", padx=20, pady=2)
@@ -219,6 +252,7 @@ class ExportDialog:
         self.resize_percentage = ctk.CTkRadioButton(
             resize_frame,
             text="按百分比调整:",
+            variable=self.resize_var,
             value="percentage"
         )
         self.resize_percentage.pack(anchor="w", padx=20, pady=2)
@@ -276,12 +310,7 @@ class ExportDialog:
         self.output_folder_entry.insert(0, self.export_config.output_folder)
 
         # Naming rule
-        if self.export_config.naming_rule == "original":
-            self.naming_original.select()
-        elif self.export_config.naming_rule == "prefix":
-            self.naming_prefix.select()
-        elif self.export_config.naming_rule == "suffix":
-            self.naming_suffix.select()
+        self.naming_var.set(self.export_config.naming_rule)
 
         self.prefix_entry.delete(0, tk.END)
         self.prefix_entry.insert(0, self.export_config.prefix)
@@ -290,24 +319,14 @@ class ExportDialog:
         self.suffix_entry.insert(0, self.export_config.suffix)
 
         # Output format
-        if self.export_config.output_format == "JPEG":
-            self.format_jpeg.select()
-        elif self.export_config.output_format == "PNG":
-            self.format_png.select()
+        self.format_var.set(self.export_config.output_format)
 
         # JPEG quality
         self.quality_slider.set(self.export_config.jpeg_quality)
         self.quality_label.configure(text=str(self.export_config.jpeg_quality))
 
         # Resize options
-        if self.export_config.resize_option == "none":
-            self.resize_none.select()
-        elif self.export_config.resize_option == "width":
-            self.resize_width.select()
-        elif self.export_config.resize_option == "height":
-            self.resize_height.select()
-        elif self.export_config.resize_option == "percentage":
-            self.resize_percentage.select()
+        self.resize_var.set(self.export_config.resize_option)
 
         self.width_entry.delete(0, tk.END)
         self.width_entry.insert(0, str(self.export_config.resize_value))
@@ -355,29 +374,16 @@ class ExportDialog:
                 return
 
             # Get naming rule
-            if self.naming_original.get():
-                naming_rule = "original"
-            elif self.naming_prefix.get():
-                naming_rule = "prefix"
-            elif self.naming_suffix.get():
-                naming_rule = "suffix"
-            else:
-                naming_rule = "original"
+            naming_rule = self.naming_var.get()
 
             # Get output format
-            if self.format_jpeg.get():
-                output_format = "JPEG"
-            elif self.format_png.get():
-                output_format = "PNG"
-            else:
-                output_format = "JPEG"
+            output_format = self.format_var.get()
 
             # Get resize option
-            if self.resize_none.get():
-                resize_option = "none"
+            resize_option = self.resize_var.get()
+            if resize_option == "none":
                 resize_value = 100
-            elif self.resize_width.get():
-                resize_option = "width"
+            elif resize_option == "width":
                 try:
                     resize_value = int(self.width_entry.get())
                     if resize_value <= 0:
@@ -385,8 +391,7 @@ class ExportDialog:
                 except ValueError:
                     messagebox.showerror("错误", "请输入有效的宽度值")
                     return
-            elif self.resize_height.get():
-                resize_option = "height"
+            elif resize_option == "height":
                 try:
                     resize_value = int(self.height_entry.get())
                     if resize_value <= 0:
@@ -394,8 +399,7 @@ class ExportDialog:
                 except ValueError:
                     messagebox.showerror("错误", "请输入有效的高度值")
                     return
-            elif self.resize_percentage.get():
-                resize_option = "percentage"
+            elif resize_option == "percentage":
                 try:
                     resize_value = int(self.percentage_entry.get())
                     if resize_value <= 0 or resize_value > 1000:

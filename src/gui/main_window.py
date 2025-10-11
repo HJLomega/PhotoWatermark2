@@ -56,7 +56,8 @@ class MainWindow:
     def create_layout(self):
         """Create main window layout."""
         # Configure grid weights
-        self.root.grid_rowconfigure(0, weight=1)
+        self.root.grid_rowconfigure(0, weight=8)
+        self.root.grid_rowconfigure(1, weight=1)
         self.root.grid_columnconfigure(0, weight=3)
         self.root.grid_columnconfigure(1, weight=7)
 
@@ -133,29 +134,26 @@ class MainWindow:
             self
         )
 
-        # Export buttons frame
-        export_buttons_frame = ctk.CTkFrame(self.right_frame)
-        export_buttons_frame.grid(row=1, column=0, sticky="ew", padx=5, pady=5)
+        # Status bar
+        self.status_frame = ctk.CTkFrame(self.root)
+        self.status_frame.grid(row=2, column=0, columnspan=2, sticky="ew", padx=5, pady=2)
 
+        # Export buttons - moved to status bar for better layout
         self.btn_export_single = ctk.CTkButton(
-            export_buttons_frame,
+            self.status_frame,
             text="单个导出",
             command=self.export_single,
             width=100
         )
-        self.btn_export_single.pack(side="left", padx=2)
+        self.btn_export_single.pack(side="right", padx=2)
 
         self.btn_export_batch = ctk.CTkButton(
-            export_buttons_frame,
+            self.status_frame,
             text="批量导出",
             command=self.export_batch,
             width=100
         )
-        self.btn_export_batch.pack(side="left", padx=2)
-
-        # Status bar
-        self.status_frame = ctk.CTkFrame(self.root)
-        self.status_frame.grid(row=2, column=0, columnspan=2, sticky="ew", padx=5, pady=2)
+        self.btn_export_batch.pack(side="right", padx=2)
 
         self.status_label = ctk.CTkLabel(
             self.status_frame,

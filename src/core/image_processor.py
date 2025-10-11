@@ -95,9 +95,6 @@ class ImageProcessor:
         Returns:
             Image with watermark applied
         """
-        # Create a copy to avoid modifying original
-        result = image.copy()
-
         try:
             # Create font
             font_size = max(12, int(config.font_size * (min(image.size) / 1000)))
@@ -106,24 +103,28 @@ class ImageProcessor:
             except:
                 font = ImageFont.load_default()
 
-            # Create text layer
-            draw = ImageDraw.Draw(result)
-
-            # Calculate text size
-            bbox = draw.textbbox((0, 0), config.text_content, font=font)
+            # Create temporary text layer to calculate size
+            temp_draw = ImageDraw.Draw(Image.new('RGBA', (1, 1)))
+            bbox = temp_draw.textbbox((0, 0), config.text_content, font=font)
             text_width = bbox[2] - bbox[0]
             text_height = bbox[3] - bbox[1]
+
+            # Create text layer with transparency
+            text_layer = Image.new('RGBA', (text_width + 20, text_height + 20), (0, 0, 0, 0))
+            text_draw = ImageDraw.Draw(text_layer)
+
+            # Draw text with effects on text layer
+            text_position = (10, 10)  # Center with padding
 
             # Apply shadow if enabled
             if config.shadow_enabled:
                 shadow_offset = config.shadow_offset
                 shadow_color = (*config.shadow_color, int(255 * config.text_opacity * 0.5))
 
-                # Create shadow text
-                shadow_x = shadow_offset[0]
-                shadow_y = shadow_offset[1]
+                shadow_x = text_position[0] + shadow_offset[0]
+                shadow_y = text_position[1] + shadow_offset[1]
 
-                draw.text(
+                text_draw.text(
                     (shadow_x, shadow_y),
                     config.text_content,
                     font=font,
@@ -140,8 +141,10 @@ class ImageProcessor:
                     for offset_y in range(-stroke_width, stroke_width + 1):
                         if offset_x == 0 and offset_y == 0:
                             continue
-                        draw.text(
-                            (offset_x, offset_y),
+                        stroke_x = text_position[0] + offset_x
+                        stroke_y = text_position[1] + offset_y
+                        text_draw.text(
+                            (stroke_x, stroke_y),
                             config.text_content,
                             font=font,
                             fill=stroke_color
@@ -149,16 +152,23 @@ class ImageProcessor:
 
             # Draw main text
             text_color = (*config.text_color, int(255 * config.text_opacity))
-            draw.text(
-                (0, 0),
+            text_draw.text(
+                text_position,
                 config.text_content,
                 font=font,
                 fill=text_color
             )
 
-            # Apply rotation
+            # Apply rotation if needed
             if config.rotation != 0:
-                result = result.rotate(config.rotation, expand=True, fillcolor=(0, 0, 0, 0))
+                text_layer = text_layer.rotate(config.rotation, expand=True, fillcolor=(0, 0, 0, 0))
+
+            # Calculate position on main image
+            final_position = config.get_position_pixels(image.size, text_layer.size)
+
+            # Create result and composite text layer
+            result = image.copy()
+            result.paste(text_layer, final_position, text_layer)
 
             return result
 
